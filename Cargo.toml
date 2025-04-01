@@ -2,3 +2,4 @@
 name = "subtitle-clock"
 version = "0.1.0"
 edition = "2021"
+description = "Retime, extract and inspect plain SRT and WebVTT captions"

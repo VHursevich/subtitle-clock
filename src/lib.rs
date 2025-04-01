@@ -1,3 +1,6 @@
+//! Subtitle timeline editing with integer milliseconds.
+pub mod document;
+pub mod timeline;
 fn parse(s: &str) -> Result<i64, &'static str> {
     let b = s.as_bytes();
     if b.len() != 12 || b[2] != b':' || b[5] != b':' || b[8] != b',' || !s.is_ascii() {
