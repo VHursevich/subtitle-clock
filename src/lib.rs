@@ -1,4 +1,5 @@
 //! Subtitle timeline editing with integer milliseconds.
+pub mod audit;
 pub mod document;
 pub mod timeline;
 fn parse(s: &str) -> Result<i64, &'static str> {
