@@ -4,13 +4,14 @@ use std::{
     process,
 };
 use subtitle_clock::{
-    audit,
+    alignment, audit,
     document::{Document, Format},
     timeline::{retime, Clock},
 };
 
 const USAGE: &str = "Usage:
   subtitle-clock edit FILE [--offset MS | --anchors FILE] [--clip FROM TO] [--to srt|vtt]
+  subtitle-clock align FILE REFERENCE [--drift PERCENT]
   subtitle-clock lint FILE [--cps N] [--width N]
 
 Use - for subtitle input on stdin. All times are integer milliseconds.
@@ -41,6 +42,35 @@ fn run() -> Result<i32, String> {
     let cmd = args.next().ok_or(USAGE)?;
     if cmd == "--help" || cmd == "-h" {
         println!("{USAGE}");
+        return Ok(0);
+    }
+    if cmd == "align" {
+        let source = args.next().ok_or(USAGE)?;
+        let target = args.next().ok_or(USAGE)?;
+        if source == "-" && target == "-" {
+            return Err("only one input can use stdin".into());
+        }
+        let drift = match args.next().as_deref() {
+            Some("--drift") => args
+                .next()
+                .ok_or(USAGE)?
+                .parse()
+                .map_err(|_| "expected integer drift percentage")?,
+            None => 10,
+            _ => return Err(USAGE.into()),
+        };
+        if args.next().is_some() {
+            return Err(USAGE.into());
+        }
+        let original = Document::read(&read(&source)?)?;
+        let reference = Document::read(&read(&target)?)?;
+        let result = alignment::infer(&original, &reference, drift)?;
+        eprintln!(
+            "{} anchors retained from {} candidate pairs",
+            result.anchors.len(),
+            result.candidates
+        );
+        emit(&result.table())?;
         return Ok(0);
     }
     if cmd != "edit" && cmd != "lint" {

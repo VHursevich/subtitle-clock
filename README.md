@@ -23,6 +23,25 @@ target/debug/subtitle-clock edit - --offset -1500 < examples/platform.srt > earl
 
 Use a fresh destination file. The shell truncates a redirected file before starting the program. Diagnostics and edit counts go to stderr.
 
+## Derive anchors from another transcript
+
+If another track has good start times but less complete dialogue, match its lines against the full track first.
+
+```sh
+target/debug/subtitle-clock align examples/platform.srt examples/reference.vtt > suggested.tsv
+cat suggested.tsv
+target/debug/subtitle-clock edit examples/platform.srt --anchors suggested.tsv > corrected.srt
+target/debug/subtitle-clock lint corrected.srt
+```
+
+The [reference](examples/reference.vtt) has only the three spoken lines. The [suggested anchors](examples/inferred.tsv) pair them with cues 2, 3 and 4 of the source. Editing keeps the original dialogue, line breaks and sound captions. The anchor table contains start times and cue numbers only. Review it before applying it, particularly near edits or scene cuts.
+
+The matcher compares a whole cue at a time. It lowercases Unicode text, treats punctuation and line breaks as word boundaries, and requires at least two words with eight alphanumeric characters in total. Fully bracketed sound descriptions and phrases repeated in either track are ignored. It cannot match translations, or a sentence split across several cues.
+
+`--drift 10` allows 900–1,100 ms on the reference clock per 1,000 ms on the source clock between successive anchors. Use an integer percentage from 0 to 50. Zero requires a constant offset. The default is 10. Offsets may be large anywhere on the track. The matcher keeps a longest consistent sequence and requires at least three anchors covering a strict majority of candidate time pairs. Otherwise it exits 2 without writing anchors. In that case, pick landmarks by hand.
+
+For a pair of start times `(s, t)` and tolerance `d`, the allowed slope is equivalent to requiring that both `100t − (100 − d)s` and `(100 + d)s − 100t` never decrease. [The algorithm](src/alignment.rs) sorts by the first quantity and finds a longest nondecreasing subsequence of the second, retaining predecessor indices for reconstruction. It handles n candidate pairs in O(n log n) time and O(n) storage. Tests compare it with a quadratic reference over generated candidate sets.
+
 ## Review a transcript
 
 ```console

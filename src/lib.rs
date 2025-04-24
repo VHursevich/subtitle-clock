@@ -1,4 +1,5 @@
 //! Subtitle timeline editing with integer milliseconds.
+pub mod alignment;
 pub mod audit;
 pub mod document;
 pub mod timeline;

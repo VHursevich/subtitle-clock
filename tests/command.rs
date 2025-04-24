@@ -72,3 +72,49 @@ fn errors_never_write_a_partial_track() {
         assert!(output.stdout.is_empty());
     }
 }
+
+#[test]
+fn infer_then_edit_preserves_the_full_track() {
+    let result = invoke(
+        &["align", "examples/platform.srt", "-"],
+        include_bytes!("../examples/reference.vtt"),
+    );
+    assert!(result.status.success());
+    assert_eq!(result.stdout, include_bytes!("../examples/inferred.tsv"));
+    let out = invoke(
+        &["edit", "examples/platform.srt", "--anchors", "-"],
+        &result.stdout,
+    );
+    assert!(out.status.success());
+    let corrected = String::from_utf8(out.stdout).unwrap();
+    assert!(corrected.contains("00:00:04,213 -->"));
+    assert!(corrected.contains("[brakes hiss]"));
+    assert!(corrected.contains("[footsteps recede]"));
+    assert!(corrected.contains("It was.\nIt left at half past six."));
+}
+
+#[test]
+fn refuse_an_unreliable_or_malformed_match() {
+    for args in [
+        &["align", "examples/platform.srt", "examples/review.vtt"][..],
+        &[
+            "align",
+            "examples/platform.srt",
+            "examples/reference.vtt",
+            "--drift",
+            "0",
+        ],
+        &[
+            "align",
+            "examples/platform.srt",
+            "examples/reference.vtt",
+            "--drift",
+            "60",
+        ],
+        &["align", "-", "-"],
+    ] {
+        let result = invoke(args, b"");
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+    }
+}
